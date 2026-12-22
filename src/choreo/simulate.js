@@ -67,7 +67,7 @@ function applyMove(s, m) {
   const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
 
   const place = (p, { y = 0, pitch = 0, ground = true } = {}) => {
-    Object.assign(self, { x: p[0], z: p[1], y, pitch, rot: th });
+    Object.assign(self, { x: p[0], z: p[1], y, pitch, rot: th, onHeel: false });
     if (ground) Object.assign(self, { gx: p[0], gz: p[1] });
   };
   const takeWeight = (foot) => {
@@ -76,6 +76,8 @@ function applyMove(s, m) {
     s.weight = foot;
   };
   const footBased = !['hold', 'clap', 'arm', 'hips', 'swivel', 'bounce', 'unknown', 'pivot', 'turn'].includes(m.type);
+  // Heel Grind: der auf der Hacke stehende Fuß setzt mit der nächsten Bewegung des anderen Fußes flach auf
+  if (footBased && base.onHeel) Object.assign(base, { y: 0, pitch: 0, onHeel: false });
   if (footBased) base.rot = th; // Standbein steht in Blickrichtung (dreht bei Drehungen auf dem Ballen mit)
 
   switch (m.type) {
@@ -99,6 +101,7 @@ function applyMove(s, m) {
       }
       [self.ox, self.oz] = from;
       takeWeight(f);
+      if (m.onHeel) Object.assign(self, { y: 0.02, pitch: -0.5, rot: th + (m.toeDir || 0) * 35, onHeel: true });
       if (m.jump) s.fx.jump = true;
       if (m.stomp) s.fx.stomp = f;
       break;

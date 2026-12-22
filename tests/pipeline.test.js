@@ -655,3 +655,27 @@ describe("I'm Free", () => {
     expect(at(31).weight).toBe('L');
   });
 });
+
+describe('Homecoming', () => {
+  const sheet = extractSheet(readFileSync(new URL('./fixtures/homecoming.txt', import.meta.url), 'utf8'));
+  const choreo = buildChoreo(sheet);
+  const rows = sheet.sections.flatMap((s) => s.rows);
+  const at = (beat) => choreo.main.events.findLast((e) => e.beat <= beat).state;
+  it('recognises every row', () => {
+    expect(sheet.sections.map((s) => s.rows.length)).toEqual([4, 4, 4, 4]);
+    for (const r of rows) expect(r.warnings, r.text).toEqual([]);
+    expect(choreo.main.rounds).toBe(4);
+    expect(choreo.main.roundLen).toBe(32);
+  });
+  it('reads the heel grind', () => {
+    const a = rows[8].parsed.actions;
+    expect(a.map((x) => x.moves.map((m) => m.type + m.foot))).toEqual([['stepR'], ['stepL']]);
+    expect(a[0].moves[0]).toMatchObject({ onHeel: true, toeDir: -1 });
+    expect(a[1].moves[0].turn).toEqual({ frac: 0.25, dir: 'R' });
+    // Zählzeit 1: auf der Hacke, Spitze nach links; Zählzeit 2: flach in neuer Blickrichtung an derselben Stelle
+    expect(at(16).feet.R.pitch).toBeLessThan(0);
+    expect(at(16).feet.R.rot).toBe(-35);
+    expect(at(17).feet.R).toMatchObject({ pitch: 0, y: 0, rot: 90, x: at(16).feet.R.x, z: at(16).feet.R.z });
+    expect(at(17).weight).toBe('L');
+  });
+});

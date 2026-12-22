@@ -78,6 +78,10 @@ export function parsePart(src) {
 
   if (/^(halten|pause)\b|\bhold\b/.test(t)) return { ...mv, type: 'hold' };
   if (/klatschen/.test(t)) return { ...mv, type: 'clap' };
+  // Heel Grind: "Schritt nach vorn mit rechts, nur die Hacke aufsetzen (Fußspitze zeigt nach links)"
+  if (/^nur\b.*(?:hacke|ferse) (?:aufsetzen|auf den boden)/.test(t)) return { type: 'modPrev', patch: { onHeel: true } };
+  const toe = t.match(/^fußspitze zeigt nach (rechts|links)/);
+  if (toe) return { type: 'modPrev', patch: { toeDir: toe[1] === 'rechts' ? 1 : -1 } };
   const we = t.match(/gewicht (?:am ende|bleibt) (?:auf )?(rechts|links)/);
   if (we) return { type: 'modPrev', patch: { weightEnd: we[1] === 'rechts' ? 'R' : 'L' } };
   if (/gewicht (?:zurück |wieder )?auf/.test(t)) return out('recover');
@@ -253,7 +257,7 @@ function parseSegment(seg) {
   });
   text = text
     .replace(/\(\s*(etwas nach (?:vorne?|hinten))\s*\)/i, ' $1')
-    .replace(/\s*\(\s*(gewicht am ende (?:rechts|links))\s*\)/i, ', $1')
+    .replace(/\s*\(\s*(gewicht am ende (?:rechts|links)|fußspitze zeigt nach (?:rechts|links))\s*\)/gi, ', $1')
     .replace(/\([^)]*\)/g, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -344,6 +348,7 @@ function mirrorMove(m) {
   if (m.dir) out.dir = { side: -m.dir.side, fwd: m.dir.fwd };
   if (m.turn) out.turn = { ...m.turn, dir: swap(m.turn.dir) };
   if (m.weightEnd) out.weightEnd = swap(m.weightEnd);
+  if (m.toeDir) out.toeDir = -m.toeDir;
   return out;
 }
 
